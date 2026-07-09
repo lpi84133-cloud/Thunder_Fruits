@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import '../core/cellar.dart';
+import '../core/signal_dock.dart';
+import '../wire/thunder_config.dart';
+import 'brass_button.dart';
+import 'partner_canvas.dart';
+
+// ------------------------------------------------------------
+// SubscribePromo — orientation-aware Accept / Skip push invite
+// ------------------------------------------------------------
+// Rules from TZ / android_gray_guide.md §5:
+//   • Uses orientation-specific artwork:
+//       portrait  → assets/Vertical_Notifications_Screen.webp
+//       landscape → assets/Horizontal_Notifications_Screen.webp
+//     The artwork already contains all copy — do NOT overlay any text
+//     on top of it (per user feedback).
+//   • Buttons MUST be horizontally centred regardless of camera cut-outs
+//     — SafeArea only guards the bottom system inset in landscape so
+//     the horizontal midline stays true (TZ).
+//   • Accept  → OS push dialog, then move to PartnerCanvas.
+//     Skip    → record 3-day back-off, then move to PartnerCanvas.
+//   • Both paths carry the SAME `link` argument, so a warm push tap
+//     just bounces through here once and then loads the target.
+// ------------------------------------------------------------
+
+class SubscribePromo extends StatefulWidget {
+  const SubscribePromo({
+    super.key,
+    required this.dock,
+    required this.cellar,
+    required this.link,
+  });
+
+  final SignalDock dock;
+  final Cellar cellar;
+  final String link;
+
+  @override
+  State<SubscribePromo> createState() => _SubscribePromoState();
+}
+
+class _SubscribePromoState extends State<SubscribePromo> {
+  bool _busy = false;
+
+  Future<void> _accept() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.dock.requestOsPermission();
+    } finally {
+      if (mounted) _leaveForPartner();
+    }
+  }
+
+  Future<void> _skip() async {
+    if (_busy) return;
+    final int nextAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 +
+        ThunderConfig.subscribeCooldownSecs;
+    await widget.cellar.writeInviteBackoff(nextAt);
+    if (mounted) _leaveForPartner();
+  }
+
+  void _leaveForPartner() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => PartnerCanvas(link: widget.link),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Orientation orient = MediaQuery.of(context).orientation;
+    final bool portrait = orient == Orientation.portrait;
+    final String art = portrait
+        ? 'assets/Vertical_Notifications_Screen.webp'
+        : 'assets/Horizontal_Notifications_Screen.webp';
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF12070E),
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image.asset(art, fit: BoxFit.cover, alignment: Alignment.center),
+          portrait ? _portrait(context) : _landscape(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _portrait(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            BrassButton(
+              label: 'Accept',
+              onTap: _accept,
+              busy: _busy,
+              height: 60,
+            ),
+            const SizedBox(height: 14),
+            SlateButton(
+              label: 'Skip',
+              onTap: _skip,
+              height: 50,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _landscape(BuildContext context) {
+    // NO SafeArea — горизонтальные insets не используем, чтобы кнопки
+    // стояли строго по центру экрана и не смещались камерой/вырезом.
+    // Только нижний системный отступ (навбар).
+    final double bottomPad = MediaQuery.of(context).viewPadding.bottom + 16;
+    const double btnWidth = 200;
+    const double btnHeight = 54;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPad),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            SizedBox(
+              width: btnWidth,
+              child: BrassButton(
+                label: 'Accept',
+                onTap: _accept,
+                busy: _busy,
+                height: btnHeight,
+              ),
+            ),
+            const SizedBox(width: 20),
+            SizedBox(
+              width: btnWidth,
+              child: SlateButton(
+                label: 'Skip',
+                onTap: _skip,
+                height: btnHeight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

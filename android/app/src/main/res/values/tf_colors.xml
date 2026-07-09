@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Colors used by native meta-data (notification accent color, splash
+    tinting). Kept in a separate file from styles.xml so the Flutter
+    tooling never touches them.
+-->
+<resources>
+    <color name="tf_notif_accent">#FFD966</color>
+    <color name="tf_notif_bg">#12070E</color>
+</resources>

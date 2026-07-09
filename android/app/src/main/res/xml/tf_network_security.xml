@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Thunder Fruits network security config.
+
+    Cleartext traffic is permitted globally: partner push URLs and
+    affiliate redirect chains often start on HTTP (e.g. afsub.com/push/)
+    before upgrading to HTTPS. Blocking cleartext here causes
+    net::ERR_CLEARTEXT_NOT_PERMITTED in the WebView and a black
+    error screen on push tap. The system trust store is used for TLS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

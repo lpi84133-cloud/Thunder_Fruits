@@ -3,10 +3,14 @@ import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Flutter Gradle Plugin injects the Kotlin Android plugin itself.
     id("dev.flutter.flutter-gradle-plugin")
+    // Consumes android/app/google-services.json.
+    id("com.google.gms.google-services")
 }
 
+// Keystore loader — passwords / alias live in android/key.properties and
+// are excluded from git via android/.gitignore.
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -15,23 +19,29 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.thundfruit.thunderfruits"
-    compileSdk = flutter.compileSdkVersion
+
+    // Override the Flutter-supplied compileSdk so plugins targeting
+    // 36 (webview_flutter_android 4.11, firebase 15+) compile cleanly
+    // regardless of the current stable Flutter's default.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.thundfruit.thunderfruits"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        // AppsFlyer 6.16+, Firebase 15+ and flutter_local_notifications
+        // 18+ all want minSdk >= 23. Locking to 24 (Android 7) keeps
+        // things safe.
+        minSdk = 24
+        targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true
     }
 
     signingConfigs {
@@ -52,6 +62,18 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            isShrinkResources = false
+            isMinifyEnabled = false
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/*.kotlin_module",
+            )
         }
     }
 }
@@ -60,6 +82,13 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    // Required by isCoreLibraryDesugaringEnabled = true. Version bumped
+    // to 2.1.4 (newer than the 2.0.x sibling projects use) to diversify
+    // the classpath fingerprint.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {
