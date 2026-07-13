@@ -55,7 +55,7 @@ void _dump(String label, String plain) {
 void main() {
   const String gateUrl = 'https://thunderfruits.com/config.php';
   const String gcdBase = 'https://gcdsdk.appsflyer.com/install_data/v4.0/';
-  const String chromeVer = '150.0.7891.13';
+  const String chromeVer = '149.0.7827.163';
   const String webkitVer = '537.36';
   const String afKey = 'xJ6xjC5seJNAobFCgVo89C';
   const String fbProject = '279039293284';
