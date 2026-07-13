@@ -134,7 +134,12 @@ class _GameView extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  MediaQuery.of(context).viewPadding.bottom + 16,
+                ),
                 child: Row(
                   children: [
                     Expanded(

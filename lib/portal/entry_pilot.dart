@@ -184,7 +184,7 @@ class _EntryPilotState extends State<EntryPilot>
 
   _Dest? _plannedDest;
 
-  /// Routing table:
+  /// Routing table (per android_gray_guide.md §"Gray Flow State Machine"):
   ///
   /// | channel        | online | outcome                                   |
   /// |----------------|--------|-------------------------------------------|
@@ -192,7 +192,12 @@ class _EntryPilotState extends State<EntryPilot>
   /// |                |        | we DO NOT commit `offline` yet so a paid   |
   /// |                |        | OneLink install still gets a chance to     |
   /// |                |        | become gray once Wi-Fi comes back.         |
-  /// | virgin         | yes    | attribution + gate → partner or offline.  |
+  /// | virgin         | yes    | attribution + gate:                       |
+  /// |                |        |   ok+url → partner (WebView)              |
+  /// |                |        |   ANY other outcome (ok:false, HTTP≠200,  |
+  /// |                |        |   network err, no attribution, no        |
+  /// |                |        |   endpoint) → commit offline → GAME.      |
+  /// |                |        |   LinkDownStage is NEVER used post-gate.  |
   /// | partner        | any    | cached partner link (or pending push);    |
   /// |                |        | if none available AND offline → LinkDown; |
   /// |                |        | if none AND online → game (safety net).   |
@@ -276,45 +281,29 @@ class _EntryPilotState extends State<EntryPilot>
       return _Dest.partner(pendingPush ?? verdict.link!);
     }
 
-    // Reject path. Sub-cases below cover the "install offline → retry"
-    // QA flow where the Google Play Install Referrer often takes 20-60
-    // seconds to propagate after Wi-Fi comes back. Committing to
-    // offline on the FIRST organic verdict would strand real paid
-    // installs in the white part forever.
+    // Reject path — per android_gray_guide.md §"Config Request Contract" §9:
+    //   "First install — never fetched a successful url before:
+    //    Config request fails ⇒ set AppMode.offline permanently.
+    //    Launch the game screen."
     //
-    // 1) haveAttribution=false → AppsFlyer never delivered a status.
-    //    Dossier was blank; gate reply is meaningless. LinkDownStage,
-    //    no commit, no attempt bump.
+    // A virgin user reaching this point already passed the connectivity
+    // gate (line 235 above catches offline), so any gate-side failure —
+    // whether it's an explicit ok:false, a 4xx/5xx, a network hiccup,
+    // malformed JSON, or missing endpoint — is a "no WebView for you"
+    // signal. In every case we commit offline and route to the WHITE
+    // GAME. LinkDown is only for connectivity failures BEFORE the gate
+    // call (handled at line 235), never after.
     //
-    // 2) haveAttribution=true, verdict.committedNo, attempts < N →
-    //    Server said organic but referrer may still catch up. Bump
-    //    the retry counter, route to LinkDownStage.
-    //
-    // 3) haveAttribution=true, verdict.committedNo, attempts >= N →
-    //    User has retried enough times; commit offline permanently.
-    //
-    // 4) haveAttribution=true, transient reject (network / 5xx /
-    //    malformed JSON) → LinkDownStage, no commit, no bump.
-    const int organicPatience = 3;
+    // This matches the reference gray_part flow_router.dart _firstRun():
+    //   else { await widget.vault.writeMode(ShellMode.native);
+    //          await _goNative(...); }
 
-    if (!haveAttribution) {
-      debugPrint('[EntryPilot] attribution missing → LinkDownStage');
-      return const _Dest.linkDown();
-    }
-    if (verdict.committedNo) {
-      final int attempts = _cellar.readOrganicAttempts();
-      debugPrint('[EntryPilot] organic verdict attempt=${attempts + 1}/'
-          '$organicPatience');
-      if (attempts + 1 < organicPatience) {
-        await _cellar.writeOrganicAttempts(attempts + 1);
-        return const _Dest.linkDown();
-      }
-      await _cellar.writeChannel(ShellChannel.offline);
-      await _cellar.resetOrganicAttempts();
-      return const _Dest.game();
-    }
-    debugPrint('[EntryPilot] transient gate failure → LinkDownStage');
-    return const _Dest.linkDown();
+    debugPrint('[EntryPilot] gate did not grant partner link '
+        '(haveAttribution=$haveAttribution reject=${verdict.reject}) '
+        '→ commit offline → game');
+    await _cellar.writeChannel(ShellChannel.offline);
+    await _cellar.resetOrganicAttempts();
+    return const _Dest.game();
   }
 
   Future<void> _seal() async {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "279039293284",
+    "project_id": "thunder-fruits",
+    "storage_bucket": "thunder-fruits.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:279039293284:android:9edcb8fe2dbe2f113bec71",
+        "android_client_info": {
+          "package_name": "com.thundfruit.thunderfruits"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM2r3Atr9WIcE_tu_ZWknpreYB1WDeN3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

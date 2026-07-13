@@ -90,42 +90,44 @@ class _SubscribePromoState extends State<SubscribePromo> {
   }
 
   Widget _portrait(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            BrassButton(
-              label: 'Accept',
-              onTap: _accept,
-              busy: _busy,
-              height: 60,
-            ),
-            const SizedBox(height: 14),
-            SlateButton(
-              label: 'Skip',
-              onTap: _skip,
-              height: 50,
-            ),
-          ],
-        ),
+    // viewPadding.bottom — физический отступ навбара. Надёжнее, чем
+    // SafeArea / padding.bottom, потому что в SystemUiMode.edgeToEdge
+    // padding может быть 0, а viewPadding всегда содержит высоту навбара.
+    final double navBar = MediaQuery.of(context).viewPadding.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(28, 0, 28, navBar + 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          BrassButton(
+            label: 'Accept',
+            onTap: _accept,
+            busy: _busy,
+            height: 60,
+          ),
+          const SizedBox(height: 14),
+          SlateButton(
+            label: 'Skip',
+            onTap: _skip,
+            height: 50,
+          ),
+        ],
       ),
     );
   }
 
   Widget _landscape(BuildContext context) {
-    // NO SafeArea — горизонтальные insets не используем, чтобы кнопки
-    // стояли строго по центру экрана и не смещались камерой/вырезом.
-    // Только нижний системный отступ (навбар).
-    final double bottomPad = MediaQuery.of(context).viewPadding.bottom + 16;
+    // Горизонтальный центр не трогаем (без left/right SafeArea).
+    // Используем viewPadding.bottom — физический отступ навбара, всегда
+    // корректный в edge-to-edge режиме.
+    final double navBar = MediaQuery.of(context).viewPadding.bottom;
     const double btnWidth = 200;
     const double btnHeight = 54;
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.only(bottom: bottomPad),
+        padding: EdgeInsets.only(bottom: navBar + 16),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,

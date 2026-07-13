@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'app.dart';
 import 'core/masked_fetcher.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
