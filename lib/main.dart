@@ -1,7 +1,11 @@
+import 'package:clarity_flutter/clarity_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'app.dart';
+import 'core/insight.dart';
 import 'core/masked_fetcher.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -14,9 +18,12 @@ Future<void> main() async {
     DeviceOrientation.landscapeRight,
   ]);
 
-  // Bake the forged UA once at boot so both HTTP and the WebView see
-  // the same identity — see .cursor/rules/gray_user_agent.mdc.
   await tfFetcher.hydrate();
 
-  runApp(const ThunderFruitsApp());
+  runApp(
+    ClarityWidget(
+      clarityConfig: Insight.config,
+      app: const ThunderFruitsApp(),
+    ),
+  );
 }

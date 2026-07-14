@@ -29,7 +29,7 @@ import '../wire/thunder_config.dart';
 // Must match gray_user_agent.mdc contract exactly.
 const String _kAppUaTail =
     ' appid/${ThunderConfig.packageId}'
-    ' appname/${_kAppNameNoSpaces}';
+    ' appname/$_kAppNameNoSpaces';
 const String _kAppNameNoSpaces = 'ThunderFruits';
 
 class MaskedFetcher extends http.BaseClient {

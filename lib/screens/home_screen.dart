@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/insight.dart';
 import '../services/storage_service.dart';
 import '../widgets/game_image.dart';
 import 'daily_tasks_screen.dart';
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    Insight.screen('menu');
     StorageService.instance().then((s) {
       if (mounted) setState(() => _storage = s);
     });

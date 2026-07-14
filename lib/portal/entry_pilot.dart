@@ -10,6 +10,7 @@ import '../core/ad_beacon.dart';
 import '../core/cellar.dart';
 import '../core/gate_courier.dart';
 import '../core/gate_verdict.dart';
+import '../core/insight.dart';
 import '../core/net_pulse.dart';
 import '../core/signal_dock.dart';
 import '../curtain/link_down_stage.dart';
@@ -84,6 +85,8 @@ class _EntryPilotState extends State<EntryPilot>
       duration: const Duration(milliseconds: 300),
       value: 0.0,
     );
+
+    Insight.screen('loading');
 
     // The loading canvas alone follows device rotation; the game and
     // WebView routes lock/unlock as needed downstream.
@@ -215,10 +218,12 @@ class _EntryPilotState extends State<EntryPilot>
       // so pluckPendingPushLink() already cleared the stash.
       if (pendingPush != null) {
         debugPrint('[EntryPilot] cold push → PartnerCanvas($pendingPush)');
+        Insight.event('route_push_link');
         return _Dest.partner(pendingPush);
       }
       final String? cached = await _cellar.readPartnerLink();
       if (cached != null && cached.isNotEmpty) {
+        Insight.event('route_cached_link');
         return _Dest.partner(cached);
       }
       // Partner channel but the cached link is gone AND we are offline
@@ -266,6 +271,19 @@ class _EntryPilotState extends State<EntryPilot>
       pushToken: _dock.token,
     );
     body.addAll(install);
+
+    // Identify the session by AppsFlyer id and attach attribution tags
+    // so Clarity dashboard can be sliced per acquired user.
+    Insight.identify(
+      body['af_id']?.toString(),
+      tags: <String, String>{
+        'af_status': body['af_status']?.toString() ?? '',
+        'media_source': body['media_source']?.toString() ?? '',
+        'campaign': body['campaign']?.toString() ?? '',
+        'os': body['os']?.toString() ?? '',
+        'locale': body['locale']?.toString() ?? '',
+      },
+    );
 
     final GateVerdict verdict = await _courier.ask(body);
     debugPrint('[EntryPilot] gate verdict='
@@ -331,6 +349,8 @@ class _EntryPilotState extends State<EntryPilot>
 
     switch (dest.kind) {
       case _DestKind.game:
+        Insight.tag('run_mode', 'native');
+        Insight.event('route_native');
         SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
           DeviceOrientation.portraitUp,
           DeviceOrientation.portraitDown,
@@ -340,6 +360,8 @@ class _EntryPilotState extends State<EntryPilot>
         );
         break;
       case _DestKind.partner:
+        Insight.tag('run_mode', 'web');
+        Insight.event('route_web');
         if (_cellar.shouldOfferSubscribe()) {
           nav.pushReplacement(
             MaterialPageRoute<void>(
@@ -351,6 +373,14 @@ class _EntryPilotState extends State<EntryPilot>
             ),
           );
         } else {
+          // Returning user skipped invite screen — classify permission state
+          // so the notif_permission tag is never blank in the dashboard.
+          final String permState = _cellar.pushAllowed()
+              ? 'granted'
+              : _cellar.pushBlockedByOs()
+                  ? 'os_denied'
+                  : 'snoozed';
+          Insight.tag('notif_permission', permState);
           nav.pushReplacement(
             MaterialPageRoute<void>(
               builder: (_) => PartnerCanvas(link: dest.link!),
@@ -359,6 +389,7 @@ class _EntryPilotState extends State<EntryPilot>
         }
         break;
       case _DestKind.linkDown:
+        Insight.event('route_offline');
         nav.pushReplacement(
           MaterialPageRoute<void>(
             // Use LinkDownStage's own BuildContext for the retry so

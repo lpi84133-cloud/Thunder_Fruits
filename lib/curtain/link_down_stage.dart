@@ -1,28 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../core/insight.dart';
 import 'brass_button.dart';
 
 // ------------------------------------------------------------
 // LinkDownStage — orientation-aware No-Wi-Fi screen
 // ------------------------------------------------------------
-// Displayed:
-//   • from the shell splash when connectivity check fails AND we don't
-//     yet have a cached partner link,
-//   • from the WebView when a page load returns a connection error and
-//     no cached link is available (gray_part_pitfalls.md §3).
-//
-// The artwork itself already contains all copy — we intentionally do
-// NOT overlay any text on top of it (per user feedback). Only the
-// Try-again button is drawn.
-//
-// Landscape uses NO SafeArea horizontally so the button never drifts
-// under a camera cut-out (TZ).
-// ------------------------------------------------------------
 
-class LinkDownStage extends StatelessWidget {
+class LinkDownStage extends StatefulWidget {
   const LinkDownStage({super.key, required this.onRetry});
 
   final VoidCallback onRetry;
+
+  @override
+  State<LinkDownStage> createState() => _LinkDownStageState();
+}
+
+class _LinkDownStageState extends State<LinkDownStage> {
+  @override
+  void initState() {
+    super.initState();
+    Insight.screen('offline');
+  }
+
+  void _retry() {
+    Insight.event('offline_retry');
+    widget.onRetry();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +56,7 @@ class LinkDownStage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            BrassButton(label: 'Try again', onTap: onRetry, height: 58),
+            BrassButton(label: 'Try again', onTap: _retry, height: 58),
           ],
         ),
       ),
@@ -71,7 +75,7 @@ class LinkDownStage extends StatelessWidget {
             width: 260,
             child: BrassButton(
               label: 'Try again',
-              onTap: onRetry,
+              onTap: _retry,
               height: 52,
             ),
           ),

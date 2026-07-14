@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/cellar.dart';
+import '../core/insight.dart';
 import '../core/signal_dock.dart';
 import '../wire/thunder_config.dart';
 import 'brass_button.dart';
@@ -43,11 +44,20 @@ class SubscribePromo extends StatefulWidget {
 class _SubscribePromoState extends State<SubscribePromo> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Insight.screen('push_invite');
+  }
+
   Future<void> _accept() async {
     if (_busy) return;
     setState(() => _busy = true);
+    Insight.event('push_invite_accept');
     try {
-      await widget.dock.requestOsPermission();
+      final bool granted = await widget.dock.requestOsPermission();
+      Insight.tag('notif_permission', granted ? 'granted' : 'denied');
+      Insight.event(granted ? 'push_granted' : 'push_denied');
     } finally {
       if (mounted) _leaveForPartner();
     }
@@ -55,6 +65,8 @@ class _SubscribePromoState extends State<SubscribePromo> {
 
   Future<void> _skip() async {
     if (_busy) return;
+    Insight.event('push_invite_skip');
+    Insight.tag('notif_permission', 'skipped');
     final int nextAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 +
         ThunderConfig.subscribeCooldownSecs;
     await widget.cellar.writeInviteBackoff(nextAt);

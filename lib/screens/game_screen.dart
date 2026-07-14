@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/insight.dart';
 import '../game/game_controller.dart';
 import '../services/storage_service.dart';
 import '../widgets/container_widget.dart';
@@ -26,6 +27,8 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _init() async {
+    Insight.screen('game');
+    Insight.tag('level', '${widget.levelNumber}');
     final storage = await StorageService.instance();
     final controller = GameController(storage)..startLevel(widget.levelNumber);
     if (!mounted) return;
